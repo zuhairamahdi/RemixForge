@@ -24,6 +24,7 @@ func init() {
 		prepareCmd,
 		extractCmd,
 		midiCmd,
+		renderCmd,
 	)
 	extractCmd.AddCommand(
 		extractMelodyCmd,
