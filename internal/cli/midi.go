@@ -16,11 +16,18 @@ var midiCmd = &cobra.Command{
 }
 var showNotes bool
 var noteLimit int
+
 var (
 	cleanMinDuration uint64
 	cleanMinVelocity uint8
 	cleanMinPitch    uint8
 	cleanMaxPitch    uint8
+)
+
+var (
+	transformTranspose int
+	transformTempo     float64
+	transformQuantize  uint64
 )
 
 var midiInspectCmd = &cobra.Command{
@@ -39,6 +46,16 @@ var midiStatsCmd = &cobra.Command{
 
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return statsMIDI(args[0])
+	},
+}
+
+var midiTransformCmd = &cobra.Command{
+	Use:   "transform <midi-file>",
+	Short: "Transform a MIDI file",
+	Args:  cobra.ExactArgs(1),
+
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return transformMIDI(args[0])
 	},
 }
 
@@ -77,6 +94,27 @@ func init() {
 		"max-pitch",
 		96,
 		"maximum MIDI pitch",
+	)
+
+	midiTransformCmd.Flags().IntVar(
+		&transformTranspose,
+		"transpose",
+		0,
+		"transpose notes by semitones",
+	)
+
+	midiTransformCmd.Flags().Float64Var(
+		&transformTempo,
+		"tempo",
+		0,
+		"target tempo in BPM",
+	)
+
+	midiTransformCmd.Flags().Uint64Var(
+		&transformQuantize,
+		"quantize",
+		0,
+		"quantize note timing to this tick grid",
 	)
 }
 
@@ -169,6 +207,69 @@ func cleanMIDI(inputPath string) error {
 	return nil
 }
 
+func transformMIDI(inputPath string) error {
+	absolutePath, err := filepath.Abs(inputPath)
+	if err != nil {
+		return fmt.Errorf(
+			"could not resolve MIDI path: %w",
+			err,
+		)
+	}
+
+	inputFileName := filepath.Base(
+		absolutePath,
+	)
+
+	extension := filepath.Ext(
+		inputFileName,
+	)
+
+	baseName := inputFileName[:len(inputFileName)-len(extension)]
+
+	outputPath := filepath.Join(
+		filepath.Dir(absolutePath),
+		baseName+"-transformed.mid",
+	)
+
+	fmt.Println("Transforming MIDI...")
+	fmt.Println("Input:", absolutePath)
+	fmt.Println("Output:", outputPath)
+	fmt.Println()
+
+	result, err := midi.Transform(
+		absolutePath,
+		outputPath,
+		midi.TransformOptions{
+			Transpose: transformTranspose,
+			Tempo:     transformTempo,
+			Quantize:  transformQuantize,
+		},
+	)
+
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("MIDI transformation complete")
+	fmt.Println("-----------------------------")
+
+	fmt.Printf(
+		"Original notes: %d\n",
+		result.OriginalNotes,
+	)
+
+	fmt.Printf(
+		"Transformed:    %d\n",
+		result.Transformed,
+	)
+
+	fmt.Printf(
+		"Skipped:        %d\n",
+		result.Skipped,
+	)
+
+	return nil
+}
 func printMIDIStats(
 	analysis midi.MIDIAnalysis,
 	stats midi.MIDIStats,

@@ -24,6 +24,8 @@ type MIDIAnalysis struct {
 	HighestNote   uint8
 	AveragePitch  float64
 	NoteEvents    []NoteInfo
+	TimeFormat    smf.TimeFormat
+	Tempo         float64
 }
 
 func Inspect(path string) (MIDIAnalysis, error) {
@@ -89,6 +91,7 @@ func Inspect(path string) (MIDIAnalysis, error) {
 		HighestNote:   highest,
 		AveragePitch:  float64(total) / float64(len(notes)),
 		NoteEvents:    notes,
+		TimeFormat:    midiFile.TimeFormat,
 	}, nil
 }
 

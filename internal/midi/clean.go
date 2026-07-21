@@ -48,6 +48,8 @@ func Clean(
 		inputPath,
 		outputPath,
 		filtered,
+		analysis.TimeFormat,
+		analysis.Tempo,
 	); err != nil {
 		return CleanResult{}, err
 	}
@@ -115,6 +117,9 @@ func writeMIDI(
 	inputPath string,
 	outputPath string,
 	notes []NoteInfo,
+	timeFormat smf.TimeFormat,
+	tempo float64,
+
 ) error {
 	file, err := os.Open(inputPath)
 	if err != nil {
@@ -137,6 +142,15 @@ func writeMIDI(
 	// Create a new MIDI file using the default SMF
 	// configuration of the installed gomidi version.
 	output := smf.New()
+	output.TimeFormat = timeFormat
+
+	track := smf.Track{}
+	if tempo > 0 {
+		track.Add(
+			0,
+			smf.MetaTempo(tempo),
+		)
+	}
 
 	type midiEvent struct {
 		time uint64
@@ -176,8 +190,6 @@ func writeMIDI(
 			return events[i].time < events[j].time
 		},
 	)
-
-	track := smf.Track{}
 
 	var previousTime uint64
 
