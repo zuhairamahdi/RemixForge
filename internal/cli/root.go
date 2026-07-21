@@ -30,6 +30,8 @@ func init() {
 	)
 	midiCmd.AddCommand(
 		midiInspectCmd,
+		midiStatsCmd,
+		midiCleanCmd,
 	)
 	rootCmd.SetOut(os.Stdout)
 	rootCmd.SetErr(os.Stderr)
