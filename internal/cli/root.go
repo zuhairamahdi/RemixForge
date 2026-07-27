@@ -34,6 +34,7 @@ func init() {
 		midiStatsCmd,
 		midiCleanCmd,
 		midiTransformCmd,
+		midiArrangeCmd,
 	)
 	rootCmd.SetOut(os.Stdout)
 	rootCmd.SetErr(os.Stderr)

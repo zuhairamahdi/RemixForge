@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/zuhairamahdi/remixforge/internal/arrangement"
 	"github.com/zuhairamahdi/remixforge/internal/midi"
 )
 
@@ -430,4 +431,71 @@ func inspectMIDI(path string) error {
 	}
 
 	return nil
+}
+
+var midiArrangeCmd = &cobra.Command{
+	Use:   "arrange <midi-file>",
+	Short: "Generate a basic multi-track arrangement",
+	Args:  cobra.ExactArgs(1),
+
+	RunE: func(cmd *cobra.Command, args []string) error {
+		inputPath, err := filepath.Abs(args[0])
+		if err != nil {
+			return err
+		}
+
+		fmt.Println("Creating arrangement...")
+		fmt.Println("Input:", inputPath)
+
+		analysis, err := midi.Inspect(inputPath)
+		if err != nil {
+			return fmt.Errorf(
+				"could not inspect MIDI: %w",
+				err,
+			)
+		}
+
+		fmt.Println(
+			"Detected key:",
+			midi.NoteName(analysis.LowestNote),
+		)
+
+		notes := arrangement.ConvertNotes(
+			analysis.NoteEvents,
+		)
+
+		if len(notes) == 0 {
+			return fmt.Errorf(
+				"no notes found in MIDI file",
+			)
+		}
+
+		result := arrangement.BuildBasicArrangementFromNotes(
+			notes,
+			1920,
+		)
+
+		outputPath := filepath.Join(
+			filepath.Dir(inputPath),
+			"arrangement-basic.mid",
+		)
+
+		err = arrangement.WriteMIDI(
+			outputPath,
+			result,
+			analysis.TimeFormat,
+			analysis.Tempo,
+		)
+		if err != nil {
+			return err
+		}
+
+		fmt.Println()
+		fmt.Println("Arrangement complete")
+		fmt.Println("--------------------")
+		fmt.Println("Tracks:", len(result.Tracks))
+		fmt.Println("Output:", outputPath)
+
+		return nil
+	},
 }
